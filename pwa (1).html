@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1B365D" />
+  <meta name="description" content="حاسبة التقاعد العراقية وفق قانون التقاعد الموحد رقم 9 لسنة 2014 وتعديله" />
+  <title>حاسبة التقاعد العراقية</title>
+
+  <!-- Google Fonts: Cairo & Tajawal with system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: '#1B365D',
+            mutedBlue: '#2C5282',
+            forestGreen: '#276749',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base styling & crisp Arabic rendering */
+    body {
+      font-family: 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif;
+      background-color: #f4f7fa;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+
+    /* Official Print / PDF Report Styling */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 15mm;
+      }
+
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        font-size: 13px !important;
+      }
+
+      /* Hide screen-only UI */
+      .no-print,
+      header,
+      footer,
+      #toastBox,
+      #inputSection,
+      #samplesSection,
+      #historySection,
+      #actionButtons,
+      #screenResultsCard {
+        display: none !important;
+      }
+
+      /* Show official print report */
+      #printReport {
+        display: block !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification (replaces alert/confirm) -->
+  <div id="toastBox" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1B365D] text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-2xl border border-white/15 opacity-0 pointer-events-none transition-all duration-300 translate-y-2 flex items-center gap-2 whitespace-nowrap">
+    <span id="toastIcon" class="text-emerald-300">✓</span>
+    <span id="toastMessage">تم التنفيذ بنجاح</span>
+  </div>
+
+  <!-- Top Corporate Header -->
+  <header class="no-print bg-[#1B365D] text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Inline SVG Emblem -->
+        <div class="w-11 h-11 rounded-xl bg-[#2C5282] border border-white/20 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold leading-tight">حاسبة التقاعد العراقية</h1>
+          <p class="text-xs text-blue-100/90 mt-0.5">وفق قانون التقاعد الموحد رقم 9 لسنة 2014 وتعديله</p>
+        </div>
+      </div>
+      <span class="hidden sm:inline-flex items-center text-xs font-bold bg-[#276749] text-white px-3 py-1.5 rounded-full shadow-sm">
+        تطبيق ويب PWA
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-3xl mx-auto w-full px-4 py-6 flex-1 space-y-5">
+
+    <!-- Quick Sample Buttons -->
+    <section id="samplesSection" class="no-print bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-bold text-[#1B365D]">أمثلة سريعة للتجربة الفورية</h2>
+        <button type="button" onclick="resetForm()" class="text-xs font-bold text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 transition active:scale-95">
+          تصفير الحقول
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button type="button" onclick="loadSample('eng30')" class="w-full text-right p-3 rounded-xl bg-slate-50 hover:bg-[#1B365D] hover:text-white border border-slate-200 transition group active:scale-[0.98]">
+          <div class="font-bold text-sm text-[#1B365D] group-hover:text-white">مهندس بكالوريوس (30 سنة)</div>
+          <div class="text-xs text-slate-500 group-hover:text-blue-100 mt-0.5">معدل 800,000 • آخر راتب 850,000</div>
+        </button>
+        <button type="button" onclick="loadSample('dip25')" class="w-full text-right p-3 rounded-xl bg-slate-50 hover:bg-[#2C5282] hover:text-white border border-slate-200 transition group active:scale-[0.98]">
+          <div class="font-bold text-sm text-[#1B365D] group-hover:text-white">موظف دبلوم (25 سنة و6 أشهر)</div>
+          <div class="text-xs text-slate-500 group-hover:text-blue-100 mt-0.5">معدل 620,000 • آخر راتب 660,000</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Input Form Card -->
+    <section id="inputSection" class="no-print bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-base sm:text-lg font-extrabold text-[#1B365D]">بيانات الموظف المتقاعد</h2>
+        <span class="text-[11px] font-bold bg-emerald-50 text-[#276749] border border-emerald-200 px-2.5 py-1 rounded-full">
+          تحديث تلقائي مباشر
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Full Name -->
+        <div class="sm:col-span-2">
+          <label for="fullName" class="block text-sm font-bold text-slate-700 mb-1.5">الاسم الكامل</label>
+          <input type="text" id="fullName" placeholder="أدخل اسم الموظف المتقاعد" oninput="calculatePension()"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2C5282] focus:border-[#2C5282] transition" />
+        </div>
+
+        <!-- Degree Dropdown -->
+        <div class="sm:col-span-2">
+          <label for="degree" class="block text-sm font-bold text-slate-700 mb-1.5">الشهادة الدراسية (نسبة مخصصات الشهادة)</label>
+          <select id="degree" onchange="calculatePension()"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2C5282] focus:border-[#2C5282] transition">
+            <option value="0">بدون شهادة (0%)</option>
+            <option value="0.05">دبلوم (5%)</option>
+            <option value="0.10" selected>بكالوريوس (10%)</option>
+            <option value="0.15">ماجستير (15%)</option>
+            <option value="0.20">دكتوراه (20%)</option>
+          </select>
+        </div>
+
+        <!-- Years of Service -->
+        <div>
+          <label for="years" class="block text-sm font-bold text-slate-700 mb-1.5">سنوات الخدمة</label>
+          <input type="number" id="years" min="0" max="60" value="30" oninput="calculatePension()"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2C5282] focus:border-[#2C5282] transition" />
+        </div>
+
+        <!-- Extra Months (0-11) -->
+        <div>
+          <label for="months" class="block text-sm font-bold text-slate-700 mb-1.5">أشهر الخدمة الإضافية (0 - 11)</label>
+          <input type="number" id="months" min="0" max="11" value="0" oninput="calculatePension()"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2C5282] focus:border-[#2C5282] transition" />
+        </div>
+
+        <!-- Average Salary (Last 3 Years) -->
+        <div>
+          <label for="avgSalary" class="block text-sm font-bold text-slate-700 mb-1.5">معدل الراتب الوظيفي لآخر 3 سنوات (د.ع)</label>
+          <input type="number" id="avgSalary" min="0" step="1000" value="800000" oninput="calculatePension()"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2C5282] focus:border-[#2C5282] transition" />
+        </div>
+
+        <!-- Last Nominal Salary -->
+        <div>
+          <label for="lastSalary" class="block text-sm font-bold text-slate-700 mb-1.5">آخر راتب وظيفي (د.ع)</label>
+          <input type="number" id="lastSalary" min="0" step="1000" value="850000" oninput="calculatePension()"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2C5282] focus:border-[#2C5282] transition" />
+        </div>
+
+        <!-- Living Improvement -->
+        <div class="sm:col-span-2">
+          <label for="livingImprovement" class="block text-sm font-bold text-slate-700 mb-1.5">تحسين المعيشة (د.ع)</label>
+          <input type="number" id="livingImprovement" min="0" step="5000" value="100000" oninput="calculatePension()"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2C5282] focus:border-[#2C5282] transition" />
+          <p class="text-[11px] text-slate-500 mt-1">القيمة الافتراضية 100,000 د.ع، ويمكنك تعديلها أو تصفيرها حسب الاستحقاق.</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="calculatePension(true)"
+        class="w-full py-3.5 rounded-xl bg-[#1B365D] hover:bg-[#2C5282] text-white font-extrabold text-sm shadow-sm transition active:scale-[0.98]">
+        احسب الراتب التقاعدي
+      </button>
+    </section>
+
+    <!-- Screen Results Summary Card -->
+    <section id="screenResultsCard" class="no-print bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+      <!-- Summary Header Banner -->
+      <div class="bg-[#1B365D] text-white p-6 text-center">
+        <p class="text-xs sm:text-sm font-semibold text-blue-100 mb-1">صافي الراتب التقاعدي الشهري الكلي</p>
+        <div id="netTotalDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-tight">0 د.ع</div>
+        <div id="ruleBadge" class="hidden inline-block mt-2.5 text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30 px-3 py-1 rounded-full"></div>
+      </div>
+
+      <!-- Breakdown Rows -->
+      <div class="p-5 sm:p-6 space-y-3 text-sm">
+        <div class="flex items-center justify-between py-2 border-b border-slate-100">
+          <span class="text-slate-600 font-medium">إجمالي سنوات الخدمة المحتسبة</span>
+          <span id="resTotalYears" class="font-extrabold text-[#1B365D]">0 سنة</span>
+        </div>
+        <div class="flex items-center justify-between py-2 border-b border-slate-100">
+          <span class="text-slate-600 font-medium">الراتب التقاعدي المحسوب (قبل الحد الأدنى)</span>
+          <span id="resCalculatedBasic" class="font-bold text-slate-800">0 د.ع</span>
+        </div>
+        <div class="flex items-center justify-between py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200/70">
+          <span class="text-[#276749] font-bold">الراتب التقاعدي المعتمد (بعد الحد الأدنى 400,000)</span>
+          <span id="resAppliedBasic" class="font-extrabold text-[#276749]">0 د.ع</span>
+        </div>
+        <div class="flex items-center justify-between py-2 border-b border-slate-100">
+          <span class="text-slate-600 font-medium">مخصصات الشهادة (<span id="resDegreeRateText">10%</span>)</span>
+          <span id="resDegreeAllowance" class="font-bold text-slate-800">0 د.ع</span>
+        </div>
+        <div class="flex items-center justify-between py-2 border-b border-slate-100">
+          <span class="text-slate-600 font-medium">مخصصات غلاء المعيشة (1% × سنوات الخدمة)</span>
+          <span id="resCostAllowance" class="font-bold text-slate-800">0 د.ع</span>
+        </div>
+        <div class="flex items-center justify-between py-2 border-b border-slate-100">
+          <span class="text-slate-700 font-bold">مجموع المخصصات</span>
+          <span id="resTotalAllowances" class="font-extrabold text-[#2C5282]">0 د.ع</span>
+        </div>
+        <div class="flex items-center justify-between py-2">
+          <span class="text-slate-600 font-medium">تحسين المعيشة</span>
+          <span id="resLivingImprovement" class="font-bold text-slate-800">0 د.ع</span>
+        </div>
+
+        <!-- Action Buttons -->
+        <div id="actionButtons" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-4">
+          <button type="button" onclick="saveToHistory()"
+            class="py-3 px-4 rounded-xl bg-[#276749] hover:bg-emerald-800 text-white font-bold text-sm shadow-sm transition active:scale-95 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+            </svg>
+            حفظ في السجل
+          </button>
+
+          <button type="button" onclick="copyDetails()"
+            class="py-3 px-4 rounded-xl bg-[#2C5282] hover:bg-[#1B365D] text-white font-bold text-sm shadow-sm transition active:scale-95 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            نسخ التفاصيل
+          </button>
+
+          <button type="button" onclick="exportPDF()"
+            class="py-3 px-4 rounded-xl bg-[#1B365D] hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition active:scale-95 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            تصدير PDF
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Local History Section -->
+    <section id="historySection" class="no-print bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-extrabold text-[#1B365D]">سجل الحسابات المحفوظة</h2>
+        <button type="button" onclick="clearAllHistory()" class="text-xs font-bold text-rose-600 hover:underline">
+          مسح السجل بالكامل
+        </button>
+      </div>
+      <div id="historyContainer" class="space-y-2.5">
+        <p class="text-center text-slate-400 text-sm py-4">لا توجد حسابات محفوظة بعد.</p>
+      </div>
+    </section>
+
+    <!-- Official Printable Report (Hidden on screen, visible only in Print/PDF) -->
+    <section id="printReport" class="hidden bg-white text-black p-4">
+      <div class="border-b-2 border-[#1B365D] pb-4 mb-6 text-center">
+        <h2 class="text-2xl font-extrabold text-[#1B365D]">جمهورية العراق — كشف احتساب الراتب التقاعدي</h2>
+        <p class="text-sm text-slate-700 mt-1">وفق أحكام قانون التقاعد الموحد رقم 9 لسنة 2014 وتعديله</p>
+        <p id="printDate" class="text-xs text-slate-500 mt-2"></p>
+      </div>
+
+      <!-- Retiree Metadata -->
+      <div class="grid grid-cols-2 gap-3 mb-6 p-4 border border-slate-300 rounded-lg bg-slate-50 text-sm">
+        <div><strong>الاسم الكامل:</strong> <span id="printName">—</span></div>
+        <div><strong>الشهادة الدراسية:</strong> <span id="printDegree">—</span></div>
+        <div><strong>مدة الخدمة الكلية:</strong> <span id="printService">—</span></div>
+        <div><strong>آخر راتب وظيفي:</strong> <span id="printLastSalary">—</span></div>
+      </div>
+
+      <!-- Official Breakdown Table -->
+      <table class="w-full border-collapse border border-slate-400 text-sm mb-6">
+        <thead>
+          <tr class="bg-slate-200">
+            <th class="border border-slate-400 py-2.5 px-3 text-right font-bold">الفقرة</th>
+            <th class="border border-slate-400 py-2.5 px-3 text-left font-bold">المبلغ (دينار عراقي)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="border border-slate-400 py-2 px-3">معدل الراتب الوظيفي لآخر 3 سنوات</td>
+            <td id="printAvgSalary" class="border border-slate-400 py-2 px-3 text-left">0</td>
+          </tr>
+          <tr>
+            <td class="border border-slate-400 py-2 px-3">الراتب التقاعدي المحسوب (قبل الحد الأدنى)</td>
+            <td id="printCalcBasic" class="border border-slate-400 py-2 px-3 text-left">0</td>
+          </tr>
+          <tr class="font-bold bg-slate-50">
+            <td class="border border-slate-400 py-2 px-3">الراتب التقاعدي المعتمد (بعد الحد الأدنى القانوني)</td>
+            <td id="printAppliedBasic" class="border border-slate-400 py-2 px-3 text-left">0</td>
+          </tr>
+          <tr>
+            <td class="border border-slate-400 py-2 px-3">مخصصات الشهادة</td>
+            <td id="printDegreeAllow" class="border border-slate-400 py-2 px-3 text-left">0</td>
+          </tr>
+          <tr>
+            <td class="border border-slate-400 py-2 px-3">مخصصات غلاء المعيشة (1% لكل سنة خدمة)</td>
+            <td id="printCostAllow" class="border border-slate-400 py-2 px-3 text-left">0</td>
+          </tr>
+          <tr class="font-bold">
+            <td class="border border-slate-400 py-2 px-3">مجموع المخصصات</td>
+            <td id="printTotalAllow" class="border border-slate-400 py-2 px-3 text-left">0</td>
+          </tr>
+          <tr>
+            <td class="border border-slate-400 py-2 px-3">تحسين المعيشة</td>
+            <td id="printLivingImp" class="border border-slate-400 py-2 px-3 text-left">0</td>
+          </tr>
+          <tr class="bg-slate-200 font-extrabold text-base">
+            <td class="border border-slate-400 py-3 px-3">صافي الراتب التقاعدي الشهري الكلي</td>
+            <td id="printNetTotal" class="border border-slate-400 py-3 px-3 text-left">0</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="text-xs text-slate-600 border-t border-slate-300 pt-3 flex justify-between">
+        <span>* هذا الكشف استرشادي تم احتسابه بواسطة حاسبة التقاعد العراقية.</span>
+        <span>توقيع / ختم الجهة المختصة: ........................</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="no-print max-w-3xl mx-auto w-full px-4 py-6 text-center text-xs text-slate-500 space-y-1">
+    <p class="font-bold text-[#1B365D]">حاسبة التقاعد العراقية — تطبيق ويب متجاوب (PWA)</p>
+    <p>للتثبيت على هاتف أندرويد: افتح قائمة المتصفح (⋮) ثم اختر <strong>الإضافة إلى الشاشة الرئيسية</strong>.</p>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    const STORAGE_KEY = 'iraq_retirement_calc_history_v2';
+    let currentCalculation = null;
+
+    // Format number with commas in IQD
+    function formatIQD(value) {
+      return `${Math.round(value).toLocaleString('en-US')} د.ع`;
+    }
+
+    // Show non-blocking toast notification
+    function showToast(message) {
+      const box = document.getElementById('toastBox');
+      const msg = document.getElementById('toastMessage');
+      msg.textContent = message;
+      box.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    // Core calculation logic based on Unified Pension Law No. 9 of 2014
+    function calculatePension(notify = false) {
+      try {
+        const fullName = document.getElementById('fullName').value.trim() || 'غير محدد';
+        const degreeSelect = document.getElementById('degree');
+        const degreePercentage = parseFloat(degreeSelect.value) || 0;
+        const degreeText = degreeSelect.options[degreeSelect.selectedIndex].text;
+
+        const years = Math.max(0, parseFloat(document.getElementById('years').value) || 0);
+        let months = Math.max(0, parseFloat(document.getElementById('months').value) || 0);
+        if (months > 11) {
+          months = 11;
+          document.getElementById('months').value = 11;
+        }
+
+        const avgSalary = Math.max(0, parseFloat(document.getElementById('avgSalary').value) || 0);
+        const lastSalary = Math.max(0, parseFloat(document.getElementById('lastSalary').value) || 0);
+        const livingImprovement = Math.max(0, parseFloat(document.getElementById('livingImprovement').value) || 0);
+
+        // Exact formulas required:
+        const totalYears = years + (months / 12);
+        const rawFormula = avgSalary * totalYears * 0.025;
+        const maxCap = lastSalary * 0.80;
+        const calculatedBasicPension = Math.min(rawFormula, maxCap);
+        const appliedBasicPension = Math.max(calculatedBasicPension, 400000);
+        const degreeAllowance = appliedBasicPension * degreePercentage;
+        const costOfLivingAllowance = appliedBasicPension * (totalYears * 0.01);
+        const totalAllowances = degreeAllowance + costOfLivingAllowance;
+        const netTotalMonthlyPension = appliedBasicPension + totalAllowances + livingImprovement;
+
+        // Update Screen UI
+        document.getElementById('netTotalDisplay').textContent = formatIQD(netTotalMonthlyPension);
+        document.getElementById('resTotalYears').textContent = `${totalYears.toFixed(2)} سنة`;
+        document.getElementById('resCalculatedBasic').textContent = formatIQD(calculatedBasicPension);
+        document.getElementById('resAppliedBasic').textContent = formatIQD(appliedBasicPension);
+        document.getElementById('resDegreeRateText').textContent = `${Math.round(degreePercentage * 100)}%`;
+        document.getElementById('resDegreeAllowance').textContent = formatIQD(degreeAllowance);
+        document.getElementById('resCostAllowance').textContent = formatIQD(costOfLivingAllowance);
+        document.getElementById('resTotalAllowances').textContent = formatIQD(totalAllowances);
+        document.getElementById('resLivingImprovement').textContent = formatIQD(livingImprovement);
+
+        // Show badge if cap or minimum applied
+        const badge = document.getElementById('ruleBadge');
+        if (lastSalary > 0 && rawFormula > maxCap) {
+          badge.textContent = 'تم تطبيق السقف الأعلى القانوني (80% من آخر راتب وظيفي)';
+          badge.classList.remove('hidden');
+        } else if (calculatedBasicPension < 400000) {
+          badge.textContent = 'تم تطبيق الحد الأدنى القانوني للراتب التقاعدي (400,000 د.ع)';
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        // Save snapshot for history, copy & print
+        currentCalculation = {
+          id: Date.now(),
+          date: new Date().toLocaleDateString('ar-IQ', { year: 'numeric', month: 'long', day: 'numeric' }),
+          fullName,
+          degreeText,
+          years,
+          months,
+          totalYears: totalYears.toFixed(2),
+          avgSalary,
+          lastSalary,
+          calculatedBasicPension,
+          appliedBasicPension,
+          degreeAllowance,
+          costOfLivingAllowance,
+          totalAllowances,
+          livingImprovement,
+          netTotalMonthlyPension
+        };
+
+        // Sync official print report DOM
+        document.getElementById('printDate').textContent = `تاريخ الإصدار: ${currentCalculation.date}`;
+        document.getElementById('printName').textContent = fullName;
+        document.getElementById('printDegree').textContent = degreeText;
+        document.getElementById('printService').textContent = `${years} سنة و ${months} شهر (${totalYears.toFixed(2)} سنة)`;
+        document.getElementById('printLastSalary').textContent = formatIQD(lastSalary);
+        document.getElementById('printAvgSalary').textContent = formatIQD(avgSalary);
+        document.getElementById('printCalcBasic').textContent = formatIQD(calculatedBasicPension);
+        document.getElementById('printAppliedBasic').textContent = formatIQD(appliedBasicPension);
+        document.getElementById('printDegreeAllow').textContent = formatIQD(degreeAllowance);
+        document.getElementById('printCostAllow').textContent = formatIQD(costOfLivingAllowance);
+        document.getElementById('printTotalAllow').textContent = formatIQD(totalAllowances);
+        document.getElementById('printLivingImp').textContent = formatIQD(livingImprovement);
+        document.getElementById('printNetTotal').textContent = formatIQD(netTotalMonthlyPension);
+
+        if (notify) showToast('تم تحديث الحساب بنجاح');
+      } catch (err) {
+        showToast('تأكد من إدخال أرقام صحيحة');
+      }
+    }
+
+    // Load quick samples
+    function loadSample(key) {
+      if (key === 'eng30') {
+        document.getElementById('fullName').value = 'مهندس بكالوريوس (30 سنة)';
+        document.getElementById('degree').value = '0.10';
+        document.getElementById('years').value = 30;
+        document.getElementById('months').value = 0;
+        document.getElementById('avgSalary').value = 800000;
+        document.getElementById('lastSalary').value = 850000;
+        document.getElementById('livingImprovement').value = 100000;
+      } else if (key === 'dip25') {
+        document.getElementById('fullName').value = 'موظف دبلوم (25 سنة و6 أشهر)';
+        document.getElementById('degree').value = '0.05';
+        document.getElementById('years').value = 25;
+        document.getElementById('months').value = 6;
+        document.getElementById('avgSalary').value = 620000;
+        document.getElementById('lastSalary').value = 660000;
+        document.getElementById('livingImprovement').value = 100000;
+      }
+      calculatePension();
+      showToast('تم تحميل المثال بنجاح');
+    }
+
+    // Reset all fields
+    function resetForm() {
+      document.getElementById('fullName').value = '';
+      document.getElementById('degree').value = '0';
+      document.getElementById('years').value = 0;
+      document.getElementById('months').value = 0;
+      document.getElementById('avgSalary').value = 0;
+      document.getElementById('lastSalary').value = 0;
+      document.getElementById('livingImprovement').value = 100000;
+      calculatePension();
+      showToast('تم تصفير جميع الحقول');
+    }
+
+    // Copy summary text to clipboard using document.execCommand('copy')
+    function copyDetails() {
+      if (!currentCalculation) calculatePension();
+      const c = currentCalculation;
+      const text = [
+        '📋 *كشف احتساب الراتب التقاعدي - العراق*',
+        `الاسم: ${c.fullName}`,
+        `الشهادة: ${c.degreeText}`,
+        `مدة الخدمة: ${c.years} سنة و ${c.months} شهر`,
+        '━━━━━━━━━━━━━━',
+        `الراتب المحسوب: ${formatIQD(c.calculatedBasicPension)}`,
+        `الراتب المعتمد (بعد الحد الأدنى): ${formatIQD(c.appliedBasicPension)}`,
+        `مخصصات الشهادة: ${formatIQD(c.degreeAllowance)}`,
+        `مخصصات غلاء المعيشة: ${formatIQD(c.costOfLivingAllowance)}`,
+        `مجموع المخصصات: ${formatIQD(c.totalAllowances)}`,
+        `تحسين المعيشة: ${formatIQD(c.livingImprovement)}`,
+        '━━━━━━━━━━━━━━',
+        `✅ *صافي الراتب التقاعدي الكلي:* ${formatIQD(c.netTotalMonthlyPension)}`
+      ].join('\n');
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ التفاصيل! جاهزة للمشاركة على واتساب/تليجرام');
+      } catch (err) {
+        showToast('تعذّر النسخ التلقائي');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Export official printable PDF
+    function exportPDF() {
+      if (!currentCalculation) calculatePension();
+      window.print();
+    }
+
+    // Save record to LocalStorage
+    function saveToHistory() {
+      if (!currentCalculation) calculatePension();
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        list.unshift({ ...currentCalculation, id: Date.now() });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 25)));
+        renderHistory();
+        showToast('تم حفظ الحساب في السجل المحلي');
+      } catch (err) {
+        showToast('تعذّر الحفظ في السجل');
+      }
+    }
+
+    // Delete single record
+    function deleteHistoryItem(id) {
+      let list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      list = list.filter(item => item.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      renderHistory();
+      showToast('تم حذف السجل');
+    }
+
+    // Clear all records
+    function clearAllHistory() {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+      showToast('تم مسح السجل بالكامل');
+    }
+
+    // Render history list
+    function renderHistory() {
+      const container = document.getElementById('historyContainer');
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+      if (!list.length) {
+        container.innerHTML = '<p class="text-center text-slate-400 text-sm py-4">لا توجد حسابات محفوظة بعد.</p>';
+        return;
+      }
+
+      container.innerHTML = list.map(item => `
+        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="min-w-0">
+            <div class="font-bold text-[#1B365D] text-sm truncate">${item.fullName}</div>
+            <div class="text-xs text-slate-500 mt-0.5">${item.totalYears} سنة خدمة • ${item.degreeText} • ${item.date}</div>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="font-extrabold text-[#276749] text-sm">${formatIQD(item.netTotalMonthlyPension)}</span>
+            <button type="button" onclick="deleteHistoryItem(${item.id})" class="p-2 rounded-lg text-rose-600 hover:bg-rose-50 transition" title="حذف السجل">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Initialize on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      calculatePension();
+      renderHistory();
+    });
+  </script>
+</body>
+</html>
